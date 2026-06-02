@@ -24,9 +24,12 @@ using Castle.Windsor;
 using Microting.WindowsService.BasePn;
 using System.ComponentModel.Composition;
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microting.AppointmentBase.Infrastructure.Data;
 using Microting.AppointmentBase.Infrastructure.Data.Factories;
 using ServiceAppointmentPlugin.Installers;
@@ -120,7 +123,11 @@ namespace ServiceAppointmentPlugin
                     AppointmentPnContextFactory contextFactory = new AppointmentPnContextFactory();
 
                     _dbContext = contextFactory.CreateDbContext(new[] { connectionString });
-                    _dbContext.Database.Migrate();
+                    var historyRepo = _dbContext.GetService<IHistoryRepository>();
+                    if (!historyRepo.Exists() || _dbContext.Database.GetPendingMigrations().Any())
+                    {
+                        _dbContext.Database.Migrate();
+                    }
 
                     _coreAvailable = true;
                     _coreStatChanging = false;
